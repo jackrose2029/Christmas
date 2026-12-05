@@ -7,7 +7,7 @@
   <style>
 
 /* dancing Santa music box */
-.prop.dancer { transform-origin: 50% 100%; filter: drop-shadow(0 6px 6px rgba(0,0,0,.45)); }
+.prop.dancer { transform-origin: 50% 100%; }
 .prop.dancer .s-body, .prop.dancer .s-head, .prop.dancer .s-arm-l, .prop.dancer .s-arm-r, .prop.dancer .s-leg-l, .prop.dancer .s-leg-r, .prop.dancer .s-pom { transform-box: fill-box; }
 .prop.dancer .s-body { transform-origin: 50% 100%; }
 .prop.dancer .s-arm-l { transform-origin: 85% 15%; } .prop.dancer .s-arm-r { transform-origin: 15% 15%; }
@@ -52,6 +52,7 @@ body.clay #stage { filter: saturate(1.45) contrast(1.08) brightness(1.05) sepia(
 body.clay .grain { opacity: .55 !important; mix-blend-mode: multiply; }
 body.clay::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 40; mix-blend-mode: multiply; opacity: .32; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.035 .6' numOctaves='3'/><feColorMatrix values='0 0 0 0 .75  0 0 0 0 .68  0 0 0 0 .62  0 0 0 .9 0'/></filter><rect width='220' height='220' filter='url(%23f)'/></svg>"); }
 body.clay .hud-btn[aria-pressed="true"] { background: rgba(200, 110, 60, .95); }
+@media (pointer: coarse) { body.clay #stage { filter: none; translate: none; rotate: none; } body.clay::after { display: none; } }
 @media (prefers-reduced-motion: reduce) { body.clay #stage { translate: none; rotate: none; } }
 /* =========================================================
    Adventures — styles
@@ -2293,7 +2294,9 @@ body:not(.g2) .mug .steam { display: none; }
       dpr: 3, tex: 2048, needles: 60000, garNeedles: 32000, ornaments: 64, treeLights: 380, garLights: 260, cones: 24, berries: 36,
       dust: 600, bokeh: 40, glitter: 320, burst: 260, twinkle: true, tilt: true, zoom: true, flicker: true, tint: true, fpsCap: 0 },
   ];
-  const DEFAULT_GFX = 2; // Medium (High, Ultra & Super Computer are in ⚙ for fast machines)
+  // Phones/tablets (iOS Safari especially) run out of memory on the heavy 3D scene: start them on Potato.
+  const IS_TOUCH = (window.matchMedia && matchMedia("(pointer: coarse)").matches) || /iPhone|iPad|iPod|Android/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const DEFAULT_GFX = IS_TOUCH ? 0 : 2; // Medium on desktop (High, Ultra & Super Computer are in ⚙ for fast machines)
 
   // ---------------------------------------------------------------
   // Helpers
@@ -2318,6 +2321,7 @@ body:not(.g2) .mug .steam { display: none; }
   // ---------------------------------------------------------------
   // State
   // ---------------------------------------------------------------
+  if (IS_TOUCH && !store.get("advHouse.gfxMobile", false)) { store.set("advHouse.gfxMobile", true); store.set("advHouse.gfx3", 0); } // one-time reset to Potato for phones
   let gfxIndex = clamp(store.get("advHouse.gfx3", DEFAULT_GFX), 0, GFX.length - 1);
   let G = GFX[gfxIndex];
   let early = new Set(store.get("advHouse.early", []));
@@ -2926,7 +2930,7 @@ body:not(.g2) .mug .steam { display: none; }
   const SNOW = { W: 350, H: 560 };
   let snowCtx = null, snowBg = null, flakes = [];
   function setupSnow() {
-    const dpr = Math.min(G.dpr, 1.25);
+    const dpr = Math.min(G.dpr, IS_TOUCH ? 1 : 1.25);
     snowCtx = setupCanvas($("snowCanvas"), SNOW.W, SNOW.H, dpr);
     const c = document.createElement("canvas");
     c.width = SNOW.W * dpr; c.height = SNOW.H * dpr;
@@ -4784,7 +4788,7 @@ body:not(.g2) .mug .steam { display: none; }
     body.classList.toggle("clay", on); root.classList.toggle("clay", on);
     $("clayBtn").setAttribute("aria-pressed", String(on)); $("clayToggle").checked = on;
     try { localStorage.setItem("frostbound:clay", JSON.stringify(on)); } catch (_) { /* no storage */ }
-    if (on && !clayTimer) clayTimer = setInterval(() => {
+    if (on && !clayTimer && !IS_TOUCH) clayTimer = setInterval(() => {
       const r = () => (Math.random() - 0.5);
       root.style.setProperty("--cx", (r() * 3).toFixed(2) + "px"); root.style.setProperty("--cy", (r() * 3).toFixed(2) + "px"); root.style.setProperty("--cr", (r() * 0.4).toFixed(2) + "deg");
     }, 125);
@@ -4823,7 +4827,7 @@ body:not(.g2) .mug .steam { display: none; }
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && gl.classList.contains("show")) closeGames(); });
   $("clayBtn").addEventListener("click", () => { ensureAudio(); sfx.click(); setClay(!body.classList.contains("clay")); });
   $("clayToggle").addEventListener("change", () => setClay($("clayToggle").checked));
-  try { if (JSON.parse(localStorage.getItem("frostbound:clay")) !== false) setClay(true, true); } catch (_) { /* none */ }
+  try { if (JSON.parse(localStorage.getItem("frostbound:clay")) === true || (!IS_TOUCH && JSON.parse(localStorage.getItem("frostbound:clay")) === null)) setClay(true, true); } catch (_) { /* none */ }
   try { if (JSON.parse(localStorage.getItem("frostbound:unlockAll")) === true) { $("previewToggle").checked = true; refreshCells(); updateStatus(); } } catch (_) { /* none */ }
   $("replayBtn").addEventListener("click", () => {
     store.set("advHouse.seenIntro", false);
@@ -5011,12 +5015,13 @@ body:not(.g2) .mug .steam { display: none; }
   function runSplash(onDone) {
     const splash = $("splash"), stage = $("splashStage"), dots = $("splashDots");
     // The intro only plays the first time; after that go straight to the calendar.
+    // One-time: an earlier build marked the intro as seen before it ever played, so a crash on load skipped it forever.
+    if (!store.get("advHouse.introFix", false)) { store.set("advHouse.introFix", true); store.set("advHouse.seenIntro", false); }
     if (store.get("advHouse.seenIntro", false)) {
       splash.style.display = "none";
       onDone();
       return;
     }
-    store.set("advHouse.seenIntro", true);
     buildStrand($("strandTop"), 0);
     buildStrand($("strandBottom"), 3);
     dots.innerHTML = SLIDES.map(() => "<i></i>").join("");
@@ -5025,6 +5030,7 @@ body:not(.g2) .mug .steam { display: none; }
     function finish() {
       if (finished) return;
       finished = true;
+      store.set("advHouse.seenIntro", true); // only counts once the intro has actually played (or been skipped)
       clearTimeout(timer); clearTimeout(asideTimer);
       splash.classList.add("done");
       setTimeout(() => { splash.style.display = "none"; }, 1500);

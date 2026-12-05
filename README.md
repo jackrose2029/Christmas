@@ -152,3 +152,8 @@ Days 1 to 19 each hold one or two games (the earlier multi-game drawers were spl
 ### v2.6.1
 - Master list uses static cards (no live screenshot service). Add a screenshot at public/adventures/shots/<game-name>.jpg to show a real image.
 - Added Arena Duel (day 4), Plush Valley (day 5) and Stuffing Showdown (day 7).
+
+### v2.6.2
+- iPhone: calendar starts on the Potato preset with Claymation filters off on touch devices, lower canvas resolution, no CSS drop-shadow on the dancing Santa.
+- The intro is only marked as seen once it finishes, so a crash during load no longer skips it (one-time reset for existing visitors).
+- Repo renamed to Christmas; README links updated.
