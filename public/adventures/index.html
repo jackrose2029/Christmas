@@ -31,6 +31,8 @@
 @keyframes sIdle { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
 @media (prefers-reduced-motion: reduce) { .prop.dancer.dancing * { animation: none !important; } }
 
+body.touchlite .grain { display: none; }
+body.touchlite * { backdrop-filter: none !important; }
 /* ---- simple view (phones / after a crash): no 3D scene, just the game list ---- */
 body.simple #stage, body.simple #fx, body.simple .grain, body.simple .hud, body.simple #panel, body.simple .splash, body.simple .santa, body.simple .toast { display: none !important; }
 body.simple { background: #1b0f07; }
@@ -2182,6 +2184,7 @@ body:not(.g2) .mug .steam { display: none; }
     <label class="opt"><input type="checkbox" id="motionToggle" checked /> <span>Camera follows mouse</span></label>
     <label class="opt"><input type="checkbox" id="musicToggle" checked /> <span>Dancing Santa music box (shuffled carols)</span></label>
     <button type="button" class="panel-btn" id="listBtn">All games: master list</button>
+    <button type="button" class="panel-btn" id="simpleBtn">Simple view (no 3D, for phones)</button>
     <button type="button" class="panel-btn" id="resetBtn">Close all drawers</button>
     <button type="button" class="panel-btn" id="replayBtn">Watch the intro</button>
     <p class="panel-note">Drag or move the mouse to look around. Click a drawer to open it.</p>
@@ -2207,7 +2210,7 @@ body:not(.g2) .mug .steam { display: none; }
     <div class="glist-box" role="dialog" aria-modal="true" aria-label="All games">
       <div class="glist-head"><h2>All games</h2><span id="glistCount"></span><button type="button" class="panel-btn" id="glistClose">Close</button></div>
       <p class="glist-note" id="glistNote"></p>
-      <button type="button" class="panel-btn glist-try" id="glistTry">Open the 3D fireplace calendar</button>
+      <button type="button" class="panel-btn glist-try" id="glistTry">Try the 3D fireplace calendar again</button>
       <div class="glist-grid" id="glistGrid"></div>
     </div>
   </div>
@@ -4833,6 +4836,7 @@ body:not(.g2) .mug .steam { display: none; }
   const closeGames = () => { gl.classList.remove("show"); gl.setAttribute("aria-hidden", "true"); };
   $("listBtn").addEventListener("click", () => { ensureAudio(); sfx.click(); openGames(); });
   $("glistClose").addEventListener("click", closeGames);
+  $("simpleBtn").addEventListener("click", () => { store.set("advHouse.simpleView", true); location.reload(); });
   gl.addEventListener("click", (e) => { if (e.target === gl) closeGames(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && gl.classList.contains("show")) closeGames(); });
   $("clayBtn").addEventListener("click", () => { ensureAudio(); sfx.click(); setClay(!body.classList.contains("clay")); });
@@ -5086,16 +5090,17 @@ body:not(.g2) .mug .steam { display: none; }
   // the 3D calendar is opt-in, and if a 3D load ever crashes the page we fall back to the simple view automatically.
   const bootedAt = IS_TOUCH ? store.get("advHouse.booting", 0) : 0;
   const crashed = !!bootedAt && Date.now() - bootedAt < 12 * 3600 * 1000;
-  if (crashed) { store.set("advHouse.try3d", false); store.set("advHouse.booting", 0); }
-  const SIMPLE = IS_TOUCH && !store.get("advHouse.try3d", false);
+  if (crashed) { store.set("advHouse.simpleView", true); store.set("advHouse.booting", 0); }
+  const SIMPLE = IS_TOUCH && store.get("advHouse.simpleView", false);
+  if (IS_TOUCH) body.classList.add("touchlite");
   if (SIMPLE) {
     body.classList.add("simple");
     buildGameList(); gl.classList.add("show"); gl.setAttribute("aria-hidden", "false");
     document.querySelector(".glist-head h2").textContent = "Advent calendar";
     $("glistNote").textContent = crashed
       ? "The 3D calendar had a problem on this device, so here is the simple view. Every game is one tap away."
-      : "Simple view for phones: every game is one tap away. Day numbers show when each one is meant to open.";
-    $("glistTry").addEventListener("click", () => { store.set("advHouse.try3d", true); location.reload(); });
+      : "Simple view: every game is one tap away. Day numbers show when each one is meant to open.";
+    $("glistTry").addEventListener("click", () => { store.set("advHouse.simpleView", false); location.reload(); });
   } else {
     if (IS_TOUCH) { // crash tripwire: cleared once the scene has been up for a few seconds or the page is left normally
       store.set("advHouse.booting", Date.now());

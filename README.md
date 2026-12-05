@@ -161,3 +161,6 @@ Days 1 to 19 each hold one or two games (the earlier multi-game drawers were spl
 ## v2.7 — Calendar stability
 - The intro is off by default; ⚙ > "Watch the intro" plays it once.
 - Phones start in a simple view (the game list). "Open the 3D fireplace calendar" opts into the 3D scene. If a 3D load ever crashes the page on a touch device, the calendar falls back to the simple view automatically.
+
+### v2.7.1
+- Phones now open the 3D fireplace in Potato mode (no SVG filters, no backdrop blur, no grain). The simple game list is the automatic fallback after a crash, and is also available from the gear panel.
