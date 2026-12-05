@@ -157,3 +157,7 @@ Days 1 to 19 each hold one or two games (the earlier multi-game drawers were spl
 - iPhone: calendar starts on the Potato preset with Claymation filters off on touch devices, lower canvas resolution, no CSS drop-shadow on the dancing Santa.
 - The intro is only marked as seen once it finishes, so a crash during load no longer skips it (one-time reset for existing visitors).
 - Repo renamed to Christmas; README links updated.
+
+## v2.7 — Calendar stability
+- The intro is off by default; ⚙ > "Watch the intro" plays it once.
+- Phones start in a simple view (the game list). "Open the 3D fireplace calendar" opts into the 3D scene. If a 3D load ever crashes the page on a touch device, the calendar falls back to the simple view automatically.

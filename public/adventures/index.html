@@ -31,6 +31,14 @@
 @keyframes sIdle { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
 @media (prefers-reduced-motion: reduce) { .prop.dancer.dancing * { animation: none !important; } }
 
+/* ---- simple view (phones / after a crash): no 3D scene, just the game list ---- */
+body.simple #stage, body.simple #fx, body.simple .grain, body.simple .hud, body.simple #panel, body.simple .splash, body.simple .santa, body.simple .toast { display: none !important; }
+body.simple { background: #1b0f07; }
+body.simple .glist { display: block; padding: 2vh 2vw; background: none; backdrop-filter: none; }
+body.simple #glistClose { display: none; }
+.glist-note { margin: 0 0 12px; font-size: .9rem; opacity: .85; line-height: 1.4; }
+.glist-try { display: none; width: 100%; margin: 0 0 14px; }
+body.simple .glist-try { display: block; }
 /* ---- master list of all games ---- */
 .glist { position: fixed; inset: 0; z-index: 60; display: none; background: rgba(8, 4, 2, .86); backdrop-filter: blur(6px); overflow: auto; padding: 4vh 3vw; }
 .glist.show { display: block; }
@@ -2175,7 +2183,7 @@ body:not(.g2) .mug .steam { display: none; }
     <label class="opt"><input type="checkbox" id="musicToggle" checked /> <span>Dancing Santa music box (shuffled carols)</span></label>
     <button type="button" class="panel-btn" id="listBtn">All games: master list</button>
     <button type="button" class="panel-btn" id="resetBtn">Close all drawers</button>
-    <button type="button" class="panel-btn" id="replayBtn">Replay the intro</button>
+    <button type="button" class="panel-btn" id="replayBtn">Watch the intro</button>
     <p class="panel-note">Drag or move the mouse to look around. Click a drawer to open it.</p>
   </aside>
 
@@ -2198,6 +2206,8 @@ body:not(.g2) .mug .steam { display: none; }
   <div class="glist" id="glist" aria-hidden="true">
     <div class="glist-box" role="dialog" aria-modal="true" aria-label="All games">
       <div class="glist-head"><h2>All games</h2><span id="glistCount"></span><button type="button" class="panel-btn" id="glistClose">Close</button></div>
+      <p class="glist-note" id="glistNote"></p>
+      <button type="button" class="panel-btn glist-try" id="glistTry">Open the 3D fireplace calendar</button>
       <div class="glist-grid" id="glistGrid"></div>
     </div>
   </div>
@@ -4830,7 +4840,7 @@ body:not(.g2) .mug .steam { display: none; }
   try { if (JSON.parse(localStorage.getItem("frostbound:clay")) === true || (!IS_TOUCH && JSON.parse(localStorage.getItem("frostbound:clay")) === null)) setClay(true, true); } catch (_) { /* none */ }
   try { if (JSON.parse(localStorage.getItem("frostbound:unlockAll")) === true) { $("previewToggle").checked = true; refreshCells(); updateStatus(); } } catch (_) { /* none */ }
   $("replayBtn").addEventListener("click", () => {
-    store.set("advHouse.seenIntro", false);
+    store.set("advHouse.playIntro", true);
     location.reload();
   });
   $("resetBtn").addEventListener("click", () => {
@@ -5015,9 +5025,8 @@ body:not(.g2) .mug .steam { display: none; }
   function runSplash(onDone) {
     const splash = $("splash"), stage = $("splashStage"), dots = $("splashDots");
     // The intro only plays the first time; after that go straight to the calendar.
-    // One-time: an earlier build marked the intro as seen before it ever played, so a crash on load skipped it forever.
-    if (!store.get("advHouse.introFix", false)) { store.set("advHouse.introFix", true); store.set("advHouse.seenIntro", false); }
-    if (store.get("advHouse.seenIntro", false)) {
+    // The intro is off by default; ⚙ > "Watch the intro" plays it once.
+    if (!store.get("advHouse.playIntro", false)) {
       splash.style.display = "none";
       onDone();
       return;
@@ -5030,7 +5039,7 @@ body:not(.g2) .mug .steam { display: none; }
     function finish() {
       if (finished) return;
       finished = true;
-      store.set("advHouse.seenIntro", true); // only counts once the intro has actually played (or been skipped)
+      store.set("advHouse.playIntro", false); // played (or skipped) once; back to off
       clearTimeout(timer); clearTimeout(asideTimer);
       splash.classList.add("done");
       setTimeout(() => { splash.style.display = "none"; }, 1500);
@@ -5073,11 +5082,32 @@ body:not(.g2) .mug .steam { display: none; }
     setTimeout(next, 1200);
   }
 
-  // Build the scene first (behind the black splash), then play the intro
-  requestAnimationFrame(() => setTimeout(() => {
-    boot();
-    runSplash(startScene);
-  }, 30));
+  // Phones (iOS Safari especially) can run out of memory on the 3D scene. Touch devices start in a simple game list;
+  // the 3D calendar is opt-in, and if a 3D load ever crashes the page we fall back to the simple view automatically.
+  const bootedAt = IS_TOUCH ? store.get("advHouse.booting", 0) : 0;
+  const crashed = !!bootedAt && Date.now() - bootedAt < 12 * 3600 * 1000;
+  if (crashed) { store.set("advHouse.try3d", false); store.set("advHouse.booting", 0); }
+  const SIMPLE = IS_TOUCH && !store.get("advHouse.try3d", false);
+  if (SIMPLE) {
+    body.classList.add("simple");
+    buildGameList(); gl.classList.add("show"); gl.setAttribute("aria-hidden", "false");
+    document.querySelector(".glist-head h2").textContent = "Advent calendar";
+    $("glistNote").textContent = crashed
+      ? "The 3D calendar had a problem on this device, so here is the simple view. Every game is one tap away."
+      : "Simple view for phones: every game is one tap away. Day numbers show when each one is meant to open.";
+    $("glistTry").addEventListener("click", () => { store.set("advHouse.try3d", true); location.reload(); });
+  } else {
+    if (IS_TOUCH) { // crash tripwire: cleared once the scene has been up for a few seconds or the page is left normally
+      store.set("advHouse.booting", Date.now());
+      const clear = () => store.set("advHouse.booting", 0);
+      addEventListener("pagehide", clear); setTimeout(clear, 8000);
+    }
+    // Build the scene first (behind the black splash), then play the intro (if requested)
+    requestAnimationFrame(() => setTimeout(() => {
+      boot();
+      runSplash(startScene);
+    }, 30));
+  }
 })();
 
 </script>
