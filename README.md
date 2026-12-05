@@ -177,5 +177,4 @@ Days 1 to 19 each hold one or two games (the earlier multi-game drawers were spl
 - Desktop is unchanged (live 3D scene). To regenerate the picture, screenshot the desktop scene at 1400x1000 (device scale 2) and crop x 150..1350.
 
 ### v2.8.1
-- Calendar: removed the intro screen and the gear panel's "Watch the intro" button (the gear itself stays).
 - Calendar: faster on desktop. Firelight flicker now updates in coarse steps about 4 times a second, and the page does no work while the tab is hidden. Style recalculation in my test dropped from about 185 ms to 25 ms per second.
