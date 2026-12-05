@@ -164,3 +164,6 @@ Days 1 to 19 each hold one or two games (the earlier multi-game drawers were spl
 
 ### v2.7.1
 - Phones now open the 3D fireplace in Potato mode (no SVG filters, no backdrop blur, no grain). The simple game list is the automatic fallback after a crash, and is also available from the gear panel.
+
+### v2.7.2
+- Simple (fallback) view has a 3D graphics picker. A crash resets graphics to Potato, and the level you pick there is used when you reopen the 3D calendar.
