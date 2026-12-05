@@ -180,3 +180,4 @@ Days 1 to 19 each hold one or two games (the earlier multi-game drawers were spl
 - Calendar: faster on desktop. Firelight flicker now updates in coarse steps about 4 times a second, and the page does no work while the tab is hidden. Style recalculation in my test dropped from about 185 ms to 25 ms per second.
 
 - Phones: the intro now plays on the light phone view (new 🎬 button) and never loads the 3D room, so watching it no longer crashes iPhones.
+- Claymation now always starts off on load, on every platform. The toggle lasts for the visit.

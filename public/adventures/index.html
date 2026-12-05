@@ -4891,7 +4891,7 @@ body:not(.g2) .mug .steam { display: none; }
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && gl.classList.contains("show")) closeGames(); });
   $("clayBtn").addEventListener("click", () => { ensureAudio(); sfx.click(); setClay(!body.classList.contains("clay")); });
   $("clayToggle").addEventListener("change", () => setClay($("clayToggle").checked));
-  try { if (JSON.parse(localStorage.getItem("frostbound:clay")) === true || (!IS_TOUCH && JSON.parse(localStorage.getItem("frostbound:clay")) === null)) setClay(true, true); } catch (_) { /* none */ }
+  try { localStorage.setItem("frostbound:clay", "false"); } catch (_) { /* none */ } // claymation always starts off; the toggle lasts for the visit
   try { if (JSON.parse(localStorage.getItem("frostbound:unlockAll")) === true) { $("previewToggle").checked = true; refreshCells(); updateStatus(); } } catch (_) { /* none */ }
   $("replayBtn").addEventListener("click", () => {
     store.set("advHouse.playIntro", true);

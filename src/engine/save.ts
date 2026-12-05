@@ -31,7 +31,7 @@ export const defaultSettings = (): Settings => ({
 });
 export function loadSettings(): Settings {
   const s = { ...defaultSettings(), ...save.get<Partial<Settings>>('settings', {}) };
-  s.clay = save.get<boolean>('clay', s.clay); s.unlockAll = save.get<boolean>('unlockAll', s.unlockAll); // shared with the advent calendar
+  s.clay = false; // claymation always starts off on load; s.unlockAll = save.get<boolean>('unlockAll', s.unlockAll); // shared with the advent calendar
   if (!save.get<boolean>('gfxMedium', false)) { save.set('gfxMedium', true); if (s.gfx === 'ultra') { s.gfx = 'medium'; save.set('settings', s); } } // one-time move to the new Medium default
   return s;
 }
