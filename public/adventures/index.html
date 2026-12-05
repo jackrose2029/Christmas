@@ -55,6 +55,7 @@ body.simple .glist-try { display: block; }
 .glist-head span { opacity: .7; flex: 1; }
 .glist-head .panel-btn { width: auto; padding: 8px 18px; }
 .glist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.glist-sec { grid-column: 1 / -1; margin: 10px 0 0; font-size: 1.15rem; color: #e8cb85; letter-spacing: .5px; border-bottom: 1px solid rgba(232, 203, 133, .25); padding-bottom: 4px; }
 .gcard { display: flex; flex-direction: column; background: rgba(255, 240, 210, .06); border: 1px solid rgba(232, 203, 133, .22); text-decoration: none; color: inherit; }
 .gcard:hover, .gcard:focus-visible { border-color: #e8cb85; background: rgba(255, 240, 210, .12); outline: none; }
 .gshot { position: relative; aspect-ratio: 16 / 10; background: radial-gradient(circle at 30% 25%, #6b3a1c, #1b0f07 75%) center / cover no-repeat; display: flex; align-items: center; justify-content: center; font-size: 2.6rem; overflow: hidden; }
@@ -4827,7 +4828,14 @@ body:not(.g2) .mug .steam { display: none; }
       else if (g.url) items.push({ day: g.day, title: g.title, url: g.url, icon: g.icon, shot: g.shot });
     });
     $("glistCount").textContent = items.length + " games";
-    items.forEach((it) => {
+    // Christmas-themed games first (by title), everything else after, each under a heading.
+    const XMAS = new Set(["Frostbound", "'Tis the Season", "Jingle Jungle Jam", "The Grumble of Jollywobble Hollow", "Frostbite Frenzy", "Random Gift"]);
+    const heading = (t) => { const h = document.createElement("h3"); h.className = "glist-sec"; h.textContent = t; grid.appendChild(h); };
+    const ordered = [...items.filter((x) => XMAS.has(x.title)), ...items.filter((x) => !XMAS.has(x.title))];
+    const nX = items.filter((x) => XMAS.has(x.title)).length;
+    ordered.forEach((it, n) => {
+      if (n === 0) heading("🎄 Christmas games");
+      if (n === nX) heading("More games");
       const a = document.createElement("a"); a.className = "gcard"; a.href = it.url; a.target = "_blank"; a.rel = "noopener";
       const sh = document.createElement("div"); sh.className = "gshot"; sh.textContent = it.icon;
       const img = document.createElement("img"); img.loading = "lazy"; img.alt = it.title + " screenshot"; img.src = it.shot || ("shots/" + slug(it.title) + ".jpg");

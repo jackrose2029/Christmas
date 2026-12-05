@@ -167,3 +167,6 @@ Days 1 to 19 each hold one or two games (the earlier multi-game drawers were spl
 
 ### v2.7.2
 - Simple (fallback) view has a 3D graphics picker. A crash resets graphics to Potato, and the level you pick there is used when you reopen the 3D calendar.
+
+### v2.7.3
+- Master list: Christmas games first under their own heading.
