@@ -37,7 +37,7 @@ body.touchlite * { backdrop-filter: none !important; }
 /* ---- phone view: a pre-rendered picture of the room with tappable drawers (no live 3D) ---- */
 .poster { display: none; position: fixed; inset: 0; z-index: 20; background: #1b0f07; flex-direction: column; }
 body.poster-mode .poster { display: flex; }
-body.poster-mode #stage, body.poster-mode #fx, body.poster-mode .hud, body.poster-mode #panel, body.poster-mode .splash, body.poster-mode .grain, body.poster-mode canvas { display: none !important; }
+body.poster-mode #stage, body.poster-mode #fx, body.poster-mode .hud, body.poster-mode #panel, body.poster-mode .grain, body.poster-mode canvas { display: none !important; }
 body:not(.touchlite) #simpleBtn { display: none; }
 .poster-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px; background: linear-gradient(#2b1a0e, #1b0f07); border-bottom: 1px solid rgba(232, 203, 133, .25); }
 .poster-top .brand-title { color: #e8cb85; font-family: Georgia, "Times New Roman", serif; font-size: 1.25rem; letter-spacing: 1px; }
@@ -56,7 +56,7 @@ body:not(.touchlite) #simpleBtn { display: none; }
 .poster-hint { margin: 0; padding: 6px 12px calc(env(safe-area-inset-bottom, 0px) + 8px); text-align: center; font: italic .78rem Georgia, serif; color: #e8cb85; opacity: .85; background: #1b0f07; }
 @media (prefers-reduced-motion: reduce) { .poster-fire, .poster .hot.today { animation: none; } }
 /* ---- simple view (phones / after a crash): no 3D scene, just the game list ---- */
-body.simple #stage, body.simple #fx, body.simple .grain, body.simple .hud, body.simple #panel, body.simple .splash, body.simple .santa, body.simple .toast { display: none !important; }
+body.simple #stage, body.simple #fx, body.simple .grain, body.simple .hud, body.simple #panel, body.simple .santa, body.simple .toast { display: none !important; }
 body.simple { background: #1b0f07; }
 body.simple .glist { display: block; padding: 2vh 2vw; background: none; backdrop-filter: none; }
 body.simple #glistClose { display: none; }
@@ -2239,6 +2239,7 @@ body:not(.g2) .mug .steam { display: none; }
       <div class="brand"><div class="brand-title">Adventures</div><div class="brand-sub" id="posterStatus"></div></div>
       <div class="poster-btns">
         <button class="hud-btn" id="pListBtn" type="button" title="All games">📋</button>
+        <button class="hud-btn" id="pIntroBtn" type="button" title="Watch the intro">🎬</button>
         <button class="hud-btn" id="pUnlockBtn" type="button" title="Unlock all" aria-pressed="false">🔓</button>
         <button class="hud-btn" id="pMusicBtn" type="button" title="Music" aria-pressed="true">🎵</button>
         <button class="hud-btn" id="p3dBtn" type="button" title="Full 3D scene (heavy on phones)">🧊</button>
@@ -4894,6 +4895,7 @@ body:not(.g2) .mug .steam { display: none; }
   try { if (JSON.parse(localStorage.getItem("frostbound:unlockAll")) === true) { $("previewToggle").checked = true; refreshCells(); updateStatus(); } } catch (_) { /* none */ }
   $("replayBtn").addEventListener("click", () => {
     store.set("advHouse.playIntro", true);
+    if (IS_TOUCH) store.set("advHouse.view", "poster"); // phones play it on the light phone view, never the 3D room
     location.reload();
   });
   $("resetBtn").addEventListener("click", () => {
@@ -5166,6 +5168,8 @@ body:not(.g2) .mug .steam { display: none; }
     const sync = () => { updateStatus(); $("posterStatus").textContent = $("status").textContent; };
     sync(); setInterval(sync, 30000);
     $("pListBtn").addEventListener("click", () => { ensureAudio(); sfx.click(); openGames(); });
+    $("pIntroBtn").addEventListener("click", () => { store.set("advHouse.playIntro", true); location.reload(); });
+    runSplash(() => {}); // plays the intro only if requested (else hides the overlay); the 3D scene is not built on phones
     $("pUnlockBtn").addEventListener("click", () => {
       const on = !$("previewToggle").checked; $("previewToggle").checked = on; $("pUnlockBtn").setAttribute("aria-pressed", String(on));
       try { localStorage.setItem("frostbound:unlockAll", JSON.stringify(on)); } catch (_) { /* no storage */ } sync(); toast(on ? "Unlocked: every drawer, level, mode and setting" : "Unlock all off");
@@ -5180,6 +5184,7 @@ body:not(.g2) .mug .steam { display: none; }
 
   if (VIEW === "gateway") {
     body.classList.add("simple");
+    runSplash(() => {});
     buildGameList(); gl.classList.add("show"); gl.setAttribute("aria-hidden", "false");
     document.querySelector(".glist-head h2").textContent = "3D calendar";
     $("glistNote").textContent = "The full 3D fireplace is heavy and can crash phones. Pick the graphics level, then open it. If it crashes you come back to the phone view.";
