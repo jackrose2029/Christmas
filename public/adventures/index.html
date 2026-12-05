@@ -33,6 +33,28 @@
 
 body.touchlite .grain { display: none; }
 body.touchlite * { backdrop-filter: none !important; }
+
+/* ---- phone view: a pre-rendered picture of the room with tappable drawers (no live 3D) ---- */
+.poster { display: none; position: fixed; inset: 0; z-index: 20; background: #1b0f07; flex-direction: column; }
+body.poster-mode .poster { display: flex; }
+body.poster-mode #stage, body.poster-mode #fx, body.poster-mode .hud, body.poster-mode #panel, body.poster-mode .splash, body.poster-mode .grain, body.poster-mode canvas { display: none !important; }
+body:not(.touchlite) #simpleBtn { display: none; }
+.poster-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px; background: linear-gradient(#2b1a0e, #1b0f07); border-bottom: 1px solid rgba(232, 203, 133, .25); }
+.poster-top .brand-title { color: #e8cb85; font-family: Georgia, "Times New Roman", serif; font-size: 1.25rem; letter-spacing: 1px; }
+.poster-top .brand-sub { color: #f4e6c8; opacity: .8; font-family: Georgia, serif; font-style: italic; font-size: .78rem; }
+.poster-btns { display: flex; gap: 6px; }
+.poster-btns .hud-btn { position: static; width: 40px; height: 40px; font-size: 1.15rem; }
+.poster-scroll { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; background: #120a05; }
+.poster-room { position: relative; width: max(100vw, 780px); aspect-ratio: 1200 / 1000; }
+.poster-room > img { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
+.poster .hot { position: absolute; background: transparent; border: 0; padding: 0; margin: 0; cursor: pointer; -webkit-tap-highlight-color: rgba(255, 220, 130, .4); }
+.poster .hot.today { box-shadow: inset 0 0 0 2px rgba(255, 220, 130, .95); animation: hotPulse 1.8s ease-in-out infinite; }
+@keyframes hotPulse { 0%, 100% { background: rgba(255, 220, 130, 0); } 50% { background: rgba(255, 220, 130, .22); } }
+.poster-fire { position: absolute; left: 32.5%; top: 65%; width: 26.4%; height: 21%; pointer-events: none; background: radial-gradient(ellipse at 50% 70%, rgba(255, 170, 60, .55), rgba(255, 120, 30, 0) 70%); animation: fireGlow 1.3s ease-in-out infinite alternate; }
+@keyframes fireGlow { from { opacity: .25; } to { opacity: .8; } }
+.poster .poster-santa { pointer-events: auto; cursor: pointer; }
+.poster-hint { margin: 0; padding: 6px 12px calc(env(safe-area-inset-bottom, 0px) + 8px); text-align: center; font: italic .78rem Georgia, serif; color: #e8cb85; opacity: .85; background: #1b0f07; }
+@media (prefers-reduced-motion: reduce) { .poster-fire, .poster .hot.today { animation: none; } }
 /* ---- simple view (phones / after a crash): no 3D scene, just the game list ---- */
 body.simple #stage, body.simple #fx, body.simple .grain, body.simple .hud, body.simple #panel, body.simple .splash, body.simple .santa, body.simple .toast { display: none !important; }
 body.simple { background: #1b0f07; }
@@ -2190,7 +2212,7 @@ body:not(.g2) .mug .steam { display: none; }
     <label class="opt"><input type="checkbox" id="motionToggle" checked /> <span>Camera follows mouse</span></label>
     <label class="opt"><input type="checkbox" id="musicToggle" checked /> <span>Dancing Santa music box (shuffled carols)</span></label>
     <button type="button" class="panel-btn" id="listBtn">All games: master list</button>
-    <button type="button" class="panel-btn" id="simpleBtn">Simple view (no 3D, for phones)</button>
+    <button type="button" class="panel-btn" id="simpleBtn">Phone view (no live 3D)</button>
     <button type="button" class="panel-btn" id="resetBtn">Close all drawers</button>
     <button type="button" class="panel-btn" id="replayBtn">Watch the intro</button>
     <p class="panel-note">Drag or move the mouse to look around. Click a drawer to open it.</p>
@@ -2212,12 +2234,26 @@ body:not(.g2) .mug .steam { display: none; }
     </div>
   </div>
 
+  <div class="poster" id="poster">
+    <header class="poster-top">
+      <div class="brand"><div class="brand-title">Adventures</div><div class="brand-sub" id="posterStatus"></div></div>
+      <div class="poster-btns">
+        <button class="hud-btn" id="pListBtn" type="button" title="All games">📋</button>
+        <button class="hud-btn" id="pUnlockBtn" type="button" title="Unlock all" aria-pressed="false">🔓</button>
+        <button class="hud-btn" id="pMusicBtn" type="button" title="Music" aria-pressed="true">🎵</button>
+        <button class="hud-btn" id="p3dBtn" type="button" title="Full 3D scene (heavy on phones)">🧊</button>
+      </div>
+    </header>
+    <div class="poster-scroll" id="posterScroll"><div class="poster-room" id="posterRoom"><img src="shots/room.jpg" alt="A cozy fireplace with the advent calendar cabinet" decoding="async"><div class="poster-fire"></div></div></div>
+    <p class="poster-hint">Tap a drawer to open it · drag to look around · tap Santa for music</p>
+  </div>
   <div class="glist" id="glist" aria-hidden="true">
     <div class="glist-box" role="dialog" aria-modal="true" aria-label="All games">
       <div class="glist-head"><h2>All games</h2><span id="glistCount"></span><button type="button" class="panel-btn" id="glistClose">Close</button></div>
       <p class="glist-note" id="glistNote"></p>
       <div class="glist-gfx" id="glistGfx" role="radiogroup" aria-label="Graphics for the 3D calendar"></div>
-      <button type="button" class="panel-btn glist-try" id="glistTry">Try the 3D fireplace calendar again</button>
+      <button type="button" class="panel-btn glist-try" id="glistTry">Open the 3D fireplace calendar</button>
+      <button type="button" class="panel-btn glist-try" id="glistBack">Back to the phone view</button>
       <div class="glist-grid" id="glistGrid"></div>
     </div>
   </div>
@@ -4850,7 +4886,7 @@ body:not(.g2) .mug .steam { display: none; }
   const closeGames = () => { gl.classList.remove("show"); gl.setAttribute("aria-hidden", "true"); };
   $("listBtn").addEventListener("click", () => { ensureAudio(); sfx.click(); openGames(); });
   $("glistClose").addEventListener("click", closeGames);
-  $("simpleBtn").addEventListener("click", () => { store.set("advHouse.simpleView", true); location.reload(); });
+  $("simpleBtn").addEventListener("click", () => { store.set("advHouse.view", "poster"); location.reload(); });
   gl.addEventListener("click", (e) => { if (e.target === gl) closeGames(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && gl.classList.contains("show")) closeGames(); });
   $("clayBtn").addEventListener("click", () => { ensureAudio(); sfx.click(); setClay(!body.classList.contains("clay")); });
@@ -5100,27 +5136,60 @@ body:not(.g2) .mug .steam { display: none; }
     setTimeout(next, 1200);
   }
 
-  // Phones (iOS Safari especially) can run out of memory on the 3D scene. Touch devices start in a simple game list;
-  // the 3D calendar is opt-in, and if a 3D load ever crashes the page we fall back to the simple view automatically.
+  // Phones (iOS Safari especially) run out of memory on the live CSS-3D scene, so touch devices open a pre-rendered
+  // "phone view" (a picture of the room with tappable drawers). The live 3D scene is opt-in; a crash falls back to the phone view.
+  const POSTER_CELLS = {"1":[51.83,41.41,11.06,5.77],"2":[40.42,41.5,10.87,5.72],"3":[29.14,41.59,10.74,5.68],"4":[51.8,35.07,11.0,5.75],"5":[29.22,35.33,10.69,5.67],"6":[57.47,28.78,5.25,5.67],"7":[51.77,28.87,5.19,5.65],"8":[46.11,28.96,5.15,11.9],"9":[40.44,29.05,5.11,11.86],"10":[34.86,29.14,5.08,5.59],"11":[29.3,29.23,5.06,5.57],"12":[57.42,22.57,5.22,5.64],"13":[51.74,22.68,5.16,5.62],"14":[46.11,22.79,5.1,5.6],"15":[40.49,22.9,5.06,5.58],"16":[34.92,23.01,5.05,5.56],"17":[29.38,23.12,5.04,5.54],"18":[51.71,16.41,10.84,5.72],"19":[40.52,16.67,10.66,5.68],"20":[29.46,16.93,10.54,5.64]};
+  const POSTER_SANTA = [25.53, 40.19, 5.5, 8.74];
   const bootedAt = IS_TOUCH ? store.get("advHouse.booting", 0) : 0;
   const crashed = !!bootedAt && Date.now() - bootedAt < 12 * 3600 * 1000;
-  if (crashed) { store.set("advHouse.simpleView", true); store.set("advHouse.booting", 0); store.set("advHouse.gfx3", 0); } // a crash also drops graphics to Potato so the saved level can not keep crashing it
-  const SIMPLE = IS_TOUCH && store.get("advHouse.simpleView", false);
+  if (crashed) { store.set("advHouse.view", "poster"); store.set("advHouse.booting", 0); store.set("advHouse.gfx3", 0); } // a crash also drops graphics to Potato
+  const VIEW = IS_TOUCH ? store.get("advHouse.view", "poster") : "full3d"; // poster | gateway | full3d
   if (IS_TOUCH) body.classList.add("touchlite");
-  if (SIMPLE) {
+
+  function buildPoster() {
+    body.classList.add("poster-mode");
+    const room = $("posterRoom"), d = dateInfo(), todays = d.dec ? d.day - START_DATE + 1 : 0;
+    for (let day = 1; day <= LAST_DAY; day++) {
+      const c = POSTER_CELLS[day]; if (!c) continue;
+      const bt = document.createElement("button"); bt.type = "button"; bt.className = "hot" + (day === todays ? " today" : "");
+      bt.style.cssText = `left:${c[0]}%;top:${c[1]}%;width:${c[2]}%;height:${c[3]}%`; bt.setAttribute("aria-label", "Drawer " + day);
+      bt.addEventListener("click", () => { ensureAudio(); if (!isUnlocked(day)) { sfx.click(); toast(`Game ${day} unlocks on December ${unlockDate(day)}.`); return; } sfx.slideOut ? sfx.slideOut() : sfx.click(); showTag(day); });
+      room.appendChild(bt);
+    }
+    const sa = el("div", "prop dancer poster-santa", SANTA_SVG); sa.id = "santaBox"; sa.title = "Dancing Santa music box (tap for the next carol)";
+    sa.style.cssText = `left:${POSTER_SANTA[0]}%;top:${POSTER_SANTA[1]}%;width:${POSTER_SANTA[2]}%;height:${POSTER_SANTA[3]}%`;
+    sa.addEventListener("click", () => { ensureAudio(); musicOn = true; store.set("advHouse.music", true); $("pMusicBtn").setAttribute("aria-pressed", "true"); if (actx) scheduleMusic(0.1); toast("Santa winds up the next carol"); });
+    room.appendChild(sa);
+    const sync = () => { updateStatus(); $("posterStatus").textContent = $("status").textContent; };
+    sync(); setInterval(sync, 30000);
+    $("pListBtn").addEventListener("click", () => { ensureAudio(); sfx.click(); openGames(); });
+    $("pUnlockBtn").addEventListener("click", () => {
+      const on = !$("previewToggle").checked; $("previewToggle").checked = on; $("pUnlockBtn").setAttribute("aria-pressed", String(on));
+      try { localStorage.setItem("frostbound:unlockAll", JSON.stringify(on)); } catch (_) { /* no storage */ } sync(); toast(on ? "Unlocked: every drawer, level, mode and setting" : "Unlock all off");
+    });
+    $("pUnlockBtn").setAttribute("aria-pressed", String($("previewToggle").checked));
+    $("pMusicBtn").setAttribute("aria-pressed", String(musicOn));
+    $("pMusicBtn").addEventListener("click", () => { ensureAudio(); musicOn = !musicOn; store.set("advHouse.music", musicOn); $("pMusicBtn").setAttribute("aria-pressed", String(musicOn)); if (musicOn) { if (actx) scheduleMusic(0.2); } else { clearTimeout(musicTimer); setDancing(false, 0); } });
+    $("p3dBtn").addEventListener("click", () => { store.set("advHouse.view", "gateway"); location.reload(); });
+    const sc = $("posterScroll"); sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) / 2;
+    if (crashed) toast("The 3D scene had a problem on this device, so this is the phone view.");
+  }
+
+  if (VIEW === "gateway") {
     body.classList.add("simple");
     buildGameList(); gl.classList.add("show"); gl.setAttribute("aria-hidden", "false");
-    document.querySelector(".glist-head h2").textContent = "Advent calendar";
-    $("glistNote").textContent = crashed
-      ? "The 3D calendar had a problem on this device, so here is the simple view. Every game is one tap away."
-      : "Simple view: every game is one tap away. Day numbers show when each one is meant to open.";
+    document.querySelector(".glist-head h2").textContent = "3D calendar";
+    $("glistNote").textContent = "The full 3D fireplace is heavy and can crash phones. Pick the graphics level, then open it. If it crashes you come back to the phone view.";
     const gfxBox = $("glistGfx"), cur = clamp(store.get("advHouse.gfx3", DEFAULT_GFX), 0, GFX.length - 1);
     GFX.forEach((g, k) => {
       const bt = document.createElement("button"); bt.type = "button"; bt.textContent = g.name; bt.setAttribute("role", "radio"); bt.setAttribute("aria-checked", String(k === cur));
       bt.addEventListener("click", () => { store.set("advHouse.gfx3", k); [...gfxBox.children].forEach((c) => c.setAttribute("aria-checked", String(c === bt))); });
       gfxBox.appendChild(bt);
     });
-    $("glistTry").addEventListener("click", () => { store.set("advHouse.simpleView", false); location.reload(); });
+    $("glistTry").addEventListener("click", () => { store.set("advHouse.view", "full3d"); location.reload(); });
+    $("glistBack").addEventListener("click", () => { store.set("advHouse.view", "poster"); location.reload(); });
+  } else if (VIEW === "poster") {
+    buildPoster();
   } else {
     if (IS_TOUCH) { // crash tripwire: cleared once the scene has been up for a few seconds or the page is left normally
       store.set("advHouse.booting", Date.now());

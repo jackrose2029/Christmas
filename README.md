@@ -170,3 +170,8 @@ Days 1 to 19 each hold one or two games (the earlier multi-game drawers were spl
 
 ### v2.7.3
 - Master list: Christmas games first under their own heading.
+
+## v2.8 — Phone view for the calendar
+- Phones and tablets now open a pre-rendered picture of the fireplace room (`public/adventures/shots/room.jpg`) with 20 tappable drawer hotspots, a dancing Santa, a flickering fire glow and the usual drawer cards. It avoids the heavy live CSS-3D scene that crashed iOS Safari.
+- Phone view buttons: all-games list, unlock all, music, and "full 3D scene" (opens a gateway page with a graphics picker; a crash falls back to the phone view with graphics reset to Potato).
+- Desktop is unchanged (live 3D scene). To regenerate the picture, screenshot the desktop scene at 1400x1000 (device scale 2) and crop x 150..1350.
